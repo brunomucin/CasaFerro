@@ -14,7 +14,7 @@ export default {
  }catch{return reply([],400)}
  }
 };
-const sources=[['ML','Mercado Livre'],['SHOPEE','Shopee'],['ALI','AliExpress'],['AMAZON','Amazon'],['TIKTOK','TikTok Shop']];
+const sources=[['ML','Mercado Livre'],['SHOPEE','Shopee'],['ALI','AliExpress'],['TIKTOK','TikTok Shop']];
 const enc=s=>new TextEncoder().encode(s);
 const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
 async function post(url,body,headers){
@@ -39,7 +39,7 @@ async function shopee(e,q){
  if(d.errors?.length)throw Error();
  return d.data.productOfferV2.nodes.map(x=>({title:x.productName,value:+x.priceMin,thumbnail:x.imageUrl,product_link:x.productLink,review:+x.ratingStar>0?'★ '+x.ratingStar:''}))
 }
-// Optional per-store service bindings (ML, AMAZON, TIKTOK etc.):
+// Optional per-store service bindings (ML, TIKTOK etc.):
 // POST /search {q,country:"BR",currency:"BRL"} -> array in relevance order,
 // {title,value:number in BRL,thumbnail,product_link,review?}. No shared tokens.
 async function lookup(e,id,source,q){
