@@ -5,11 +5,11 @@ summary{padding:12px 0;cursor:pointer;font-weight:600}#offers{display:grid;grid-
 <nav><a href="index.html">Calculadora</a><strong>Cotação</strong></nav>
 <form id="search">
 <input type="search" id="q" maxlength="120" required placeholder="Qual produto?" aria-label="Produto" enterkeyhint="search"><button>Buscar</button></form>
-<small>Busca automática ainda não ativada.</small>
-<div id="feedback" role="status"></div><div id="offers"></div><details><summary>Preços anotados à mão</summary><header>Minha cotação<button id="clear">Limpar</button></header>
-<main></main>
-<footer>Menor total<output id="best">—</output></footer>
-<small>Compare a mesma quantidade de peças, incluindo frete e impostos. Digite 1290 para R$ 12,90.</small>
+<small>Verificando lojas disponíveis…</small>
+<div id="feedback" role="status"></div><div id="offers"></div><details id="manual"><summary>Preços anotados à mão</summary><header>Minha cotação<button id="clear">Limpar</button></header>
+<label>Quantidade do lote <select id="qty" style="font:inherit;padding:5px;border-radius:8px"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select></label><main></main>
+<footer>Menor custo<output id="best">—</output></footer>
+<small>Anote o total do lote com frete e impostos. Digite 1290 para R$ 12,90.</small>
 <small id="hint" role="status"></small>
 </details><script>
 const shops=[['Mercado Livre','#d9a008'],['Shopee','#ef552a'],['AliExpress','#d52b40'],['TikTok Shop','#20262b']];
@@ -17,8 +17,10 @@ const $=s=>document.querySelector(s),q=$('#q'),key='cotacaoBr01',norm=s=>s.norma
 let prev={};try{prev=JSON.parse(localStorage.getItem(key))||{}}catch{}
 // Legacy arrays included a discontinued fourth store before TikTok Shop.
 prev.values=shops.map(([name],i)=>prev.byStore?.[name]??prev.values?.[i===3?4:i]??'');
+const qty=$('#qty');
+qty.value=String([1,2,3,4,5].includes(prev.qty)?prev.qty:prev.values.some(Boolean)?1:3);
 q.value=prev.q||'';
-let current=norm(q.value),drafts=new Map([[current,prev.values||[]]]);
+let current=norm(q.value),bucket=current+'|'+qty.value,drafts=new Map([[bucket,prev.values||[]]]);
 const rows=shops.map(([name,color,url],i)=>{
 const r=document.createElement('article');r.style.setProperty('--brand',color);
 r.innerHTML='<a>'+name+'</a><label class="price">R$ <input type="text" inputmode="numeric" placeholder="Anotar" aria-label="Total '+name+'"></label>';
@@ -28,58 +30,72 @@ a.onclick=e=>{if(!current){e.preventDefault();q.focus();$('#hint').textContent='
 return {a,p,r,name,url}});
 function update(){
 let term=norm(q.value);
-if(term!==current){current=term;rows.forEach((o,i)=>o.p.value=drafts.get(term)?.[i]||'')}
+current=term;const next=term+'|'+qty.value;if(next!==bucket){bucket=next;rows.forEach((o,i)=>o.p.value=drafts.get(bucket)?.[i]||'')}
 let min=Infinity;
 rows.forEach((o,i)=>{
 o.a.removeAttribute('href');
 let d=o.p.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,10);
 o.v=Number(d)||Infinity;o.p.value=d?(o.v/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';min=Math.min(min,o.v)});
 let names=rows.filter(o=>o.r.classList.toggle('win',o.v===min&&isFinite(min))).map(o=>o.name);
-$('#best').textContent=names.length?(names.length>1?'Empate':names[0])+' · '+(min/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';
-const values=rows.map(o=>o.p.value);drafts.set(term,values);$('#hint').textContent='';
-try{localStorage.setItem(key,JSON.stringify({q:q.value,byStore:Object.fromEntries(rows.map(o=>[o.name,o.p.value]))}))}catch{$('#hint').textContent='Mantenha esta aba aberta para guardar a cotação.'}}
-q.oninput=update;
+$('#best').textContent=names.length?(names.length>1?'Empate':names[0])+' · '+(min/100/qty.value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' / un.':'—';
+const values=rows.map(o=>o.p.value);drafts.set(bucket,values);$('#hint').textContent='';
+try{localStorage.setItem(key,JSON.stringify({q:q.value,qty:+qty.value,byStore:Object.fromEntries(rows.map(o=>[o.name,o.p.value]))}))}catch{$('#hint').textContent='Mantenha esta aba aberta para guardar a cotação.'}}
+q.oninput=update;qty.onchange=update;
 
-$('#clear').onclick=()=>{if(rows.some(o=>o.p.value)&&!confirm('Limpar esta cotação?'))return;drafts.delete(current);drafts.delete('');q.value='';rows.forEach(o=>o.p.value='');update();q.focus()};
+$('#clear').onclick=()=>{if(rows.some(o=>o.p.value)&&!confirm('Limpar esta cotação?'))return;drafts.clear();qty.value="3";q.value='';rows.forEach(o=>o.p.value='');update();q.focus()};
 update()
-const endpoint='', feedback=$('#feedback'), offers=$('#offers');
-let version=0;
-function invalidate(){if(!endpoint)return;version++;offers.replaceChildren();feedback.textContent=''}
+const feedback=$('#feedback'),offers=$('#offers'),button=$('#search button'),note=$('#search + small');
+const endpoint='/api/ofertas';
+let active=[],version=0,code='';
+function invalidate(){version++;offers.replaceChildren();feedback.textContent='';button.disabled=!active.length}
 q.addEventListener('input',invalidate);
 $('#clear').addEventListener('click',invalidate);
-function unavailable(name,status){
- const card=document.createElement('article'),label=document.createElement('small');
- card.textContent=name;label.textContent=({offline:'Não conectada',empty:'Nenhuma oferta',error:'Falha na consulta'})[status]||'Indisponível';
- card.append(label);offers.append(card)
+function show(card,name,state){
+ card.replaceChildren();card.textContent=name;
+ const label=document.createElement('small');
+ label.textContent=({pending:'Consultando…',offline:'Desconectada',empty:'Nenhuma oferta',unpriced:'Sem preço em reais',error:'Consulta indisponível',auth:'Verifique o acesso'})[state]||'Indisponível';
+ card.append(label)
 }
-if(!endpoint){for(const [name] of shops)unavailable(name,'offline');$('#search').onsubmit=e=>{e.preventDefault();q.blur();feedback.textContent='Ainda não há conexão com o serviço de preços. Nenhum valor foi consultado.'}}
-else{
- $('#search button').textContent='Buscar';
- $('#search + small').textContent='Consultas por loja · confira modelo e frete na loja.';
- $('#search').onsubmit=async e=>{
- e.preventDefault();q.blur();invalidate();const id=version;
- if(!current)return;
- const code=sessionStorage.getItem('cfAccess')||prompt('Código de acesso da Casa Ferro');
- if(!code)return;
- feedback.textContent='Buscando ofertas…';
+async function searchOne(id,name,term,run){
+ const card=document.createElement('article');offers.append(card);show(card,name,'pending');
  try{
- const res=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+code,'Content-Type':'application/json'},body:JSON.stringify({q:current}),signal:AbortSignal.timeout(25000)});
- if(id!==version)return;
- if(res.status===401){sessionStorage.removeItem('cfAccess');feedback.textContent='Verifique o código de acesso.';return}
+ const res=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+code,'Content-Type':'application/json'},body:JSON.stringify({id,q:term}),signal:AbortSignal.timeout(16000)});
+ if(run!==version)return;
+ if(res.status===401){code='';show(card,name,'auth');return}
  if(!res.ok)throw Error();
- const data=await res.json();if(id!==version)return;
- sessionStorage.setItem('cfAccess',code);
- feedback.textContent=data.some(x=>x.status==='ok')?'Uma oferta por loja · confira a variação e o frete.':'Sem preços disponíveis. Veja a situação de cada loja.';
- for(const x of data){
- if(!shops.some(([name])=>name===x.source))continue;
- if(x.status!=='ok'){unavailable(x.source,x.status);continue}
- if(!/^https:\/\//.test(x.product_link))continue;
+ const x=await res.json();if(run!==version)return;
+ if(x.status!=='ok'){show(card,name,x.status);return}
+ if(!/^https:\/\//.test(x.product_link)||!(x.value>0))throw Error();
  const a=document.createElement('a');a.href=x.product_link;a.target='_blank';a.rel='noopener noreferrer';
  if(/^https:\/\//.test(x.thumbnail)){const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();img.src=x.thumbnail;a.append(img)}
- for(const [tag,t] of [['span',x.title],['b',x.value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})],['small',x.source+(x.review?' · '+x.review:'')]]){
+ for(const [tag,t] of [['small',name+(x.review?' · '+x.review:'')],['span',x.title],['b',x.value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})]]){
  const el=document.createElement(tag);el.textContent=t;a.append(el)}
- offers.append(a)}
- }catch{if(id===version)feedback.textContent='Busca indisponível. Tente novamente mais tarde.'}
- }
+ card.replaceWith(a)
+ }catch{if(run===version)show(card,name,'error')}
 }
+$('#search').onsubmit=async e=>{
+ e.preventDefault();q.blur();invalidate();const run=version;
+ if(!current||!active.length)return;
+ code=code||prompt('Código de acesso da Casa Ferro');
+ if(!code)return;
+ button.disabled=true;
+ await Promise.all(active.map(([id,name])=>searchOne(id,name,current,run)));
+ if(run===version)button.disabled=false;
+};
+async function init(){
+ button.disabled=true;
+ if(location.hostname.endsWith('.workers.dev')){
+ try{
+ const res=await fetch(endpoint,{signal:AbortSignal.timeout(5000)});
+ if(res.ok)active=(await res.json()).filter(([,n])=>shops.some(([name])=>name===n))
+ }catch{note.textContent='Serviço de consulta indisponível.'}
+ }
+ button.hidden=!active.length;
+ button.disabled=!active.length;
+ if(!active.length){
+ note.textContent='Busca automática desconectada. Compare os totais anotados abaixo.';
+ $('#manual').open=true
+ }else note.textContent=active.map(x=>x[1]).join(' · ')+' — preço anunciado. Confira a quantidade, a variação e o frete.'
+}
+init()
 </script></html>
