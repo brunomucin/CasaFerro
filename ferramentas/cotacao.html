@@ -9,12 +9,14 @@ summary{padding:12px 0;cursor:pointer;font-weight:600}#offers{display:grid;grid-
 <div id="feedback" role="status"></div><div id="offers"></div><details><summary>Preços anotados à mão</summary><header>Minha cotação<button id="clear">Limpar</button></header>
 <main></main>
 <footer>Menor total<output id="best">—</output></footer>
-<small>Anote o total com frete. Digite 1290 para R$ 12,90.</small>
+<small>Compare a mesma quantidade de peças, incluindo frete e impostos. Digite 1290 para R$ 12,90.</small>
 <small id="hint" role="status"></small>
 </details><script>
-const shops=[['Mercado Livre','#d9a008'],['Shopee','#ef552a'],['AliExpress','#d52b40'],['Amazon','#f69508'],['TikTok Shop','#20262b']];
+const shops=[['Mercado Livre','#d9a008'],['Shopee','#ef552a'],['AliExpress','#d52b40'],['TikTok Shop','#20262b']];
 const $=s=>document.querySelector(s),q=$('#q'),key='cotacaoBr01',norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();
 let prev={};try{prev=JSON.parse(localStorage.getItem(key))||{}}catch{}
+// Legacy arrays included a discontinued fourth store before TikTok Shop.
+prev.values=shops.map(([name],i)=>prev.byStore?.[name]??prev.values?.[i===3?4:i]??'');
 q.value=prev.q||'';
 let current=norm(q.value),drafts=new Map([[current,prev.values||[]]]);
 const rows=shops.map(([name,color,url],i)=>{
@@ -35,7 +37,7 @@ o.v=Number(d)||Infinity;o.p.value=d?(o.v/100).toLocaleString('pt-BR',{minimumFra
 let names=rows.filter(o=>o.r.classList.toggle('win',o.v===min&&isFinite(min))).map(o=>o.name);
 $('#best').textContent=names.length?(names.length>1?'Empate':names[0])+' · '+(min/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';
 const values=rows.map(o=>o.p.value);drafts.set(term,values);$('#hint').textContent='';
-try{localStorage.setItem(key,JSON.stringify({q:q.value,values}))}catch{$('#hint').textContent='Mantenha esta aba aberta para guardar a cotação.'}}
+try{localStorage.setItem(key,JSON.stringify({q:q.value,byStore:Object.fromEntries(rows.map(o=>[o.name,o.p.value]))}))}catch{$('#hint').textContent='Mantenha esta aba aberta para guardar a cotação.'}}
 q.oninput=update;
 
 $('#clear').onclick=()=>{if(rows.some(o=>o.p.value)&&!confirm('Limpar esta cotação?'))return;drafts.delete(current);drafts.delete('');q.value='';rows.forEach(o=>o.p.value='');update();q.focus()};
@@ -69,6 +71,7 @@ else{
  sessionStorage.setItem('cfAccess',code);
  feedback.textContent=data.some(x=>x.status==='ok')?'Uma oferta por loja · confira a variação e o frete.':'Sem preços disponíveis. Veja a situação de cada loja.';
  for(const x of data){
+ if(!shops.some(([name])=>name===x.source))continue;
  if(x.status!=='ok'){unavailable(x.source,x.status);continue}
  if(!/^https:\/\//.test(x.product_link))continue;
  const a=document.createElement('a');a.href=x.product_link;a.target='_blank';a.rel='noopener noreferrer';
