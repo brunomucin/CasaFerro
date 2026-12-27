@@ -41,7 +41,10 @@ javac -encoding UTF-8 -proc:none -d /tmp/classes -cp "$(realpath "$plugins"/org.
 initdb -D /tmp/db -U postgres -A trust --locale=C -E UTF8 >/dev/null
 pg_ctl -D /tmp/db -l /tmp/db.log -o "-k /tmp -h 127.0.0.1 -p 54678" start
 psql -X -v ON_ERROR_STOP=1 -d postgres -c 'CREATE ROLE adempiere LOGIN' -c 'CREATE DATABASE casateste OWNER adempiere' -c 'ALTER ROLE adempiere SET search_path=adempiere,public'
-unzip -p org.idempierelbr.core/data/seed/iDempiere_pg.jar iDempiere_pg.dmp | psql -X -q -v ON_ERROR_STOP=1 >/dev/null
+# A base LBR associa a soma de intervalo à subtração, gerando conflito no PostgreSQL 16.16.
+unzip -p org.idempierelbr.core/data/seed/iDempiere_pg.jar iDempiere_pg.dmp | \
+  sed '/^CREATE OPERATOR adempiere\.[+] (/,/^);$/s/COMMUTATOR = OPERATOR(adempiere\.-)/COMMUTATOR = OPERATOR(adempiere.+)/' | \
+  psql -X -q -v ON_ERROR_STOP=1 >/dev/null
 cd "$IDEMPIERE_HOME"
 pw=$(openssl rand -hex 12)
 printf '%s\n' "$JAVA_HOME" "-Xms128m -Xmx1024m" "$IDEMPIERE_HOME" "$pw" localhost CasaFerro Demo Local SP BR 127.0.0.1 18080 18443 N 2 127.0.0.1 54678 casateste adempiere "$pw" "$pw" localhost info "$pw" info@localhost Y |timeout 120 ./console-setup.sh >/tmp/setup.log 2>&1
