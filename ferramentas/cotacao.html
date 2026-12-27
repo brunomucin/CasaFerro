@@ -1,28 +1,45 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Casa Ferro · Cotação</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;padding:22px 15px;background:#f1f5f4;color:#143732;font:16px system-ui;max-width:540px}header,section,article{display:flex;align-items:center;gap:9px}header,section{justify-content:space-between}h1{font-size:28px;margin:0}small,p{color:#526965;font-size:14px}input,button,a{font:inherit;border:1px solid #cddbd7;border-radius:12px;padding:13px;background:white;color:inherit;min-width:0}button,a{cursor:pointer;font-weight:600}#q{width:100%;padding:16px}section{background:#104f46;color:white;padding:16px;border-radius:16px;margin:14px 0}section small{color:#c6eee2}strong{display:block;font-size:22px}article{background:white;border-radius:15px;padding:12px;margin:9px 0;border:2px solid transparent}article.win{border-color:#16846e}div{flex:1;min-width:0}a{display:block;border:0;padding:6px 0;text-decoration:none}a[href]{color:#076854}a small{display:block;font-weight:400}i{width:9px;height:36px;border-radius:6px}article input{width:104px;text-align:right;padding:12px 7px}footer{display:flex;justify-content:space-between;font-size:13px;margin:19px 4px 0}#note{line-height:1.45}
+*{box-sizing:border-box}body{margin:auto;max-width:580px;padding:10px;background:#eff5f2;color:#103e36;font:16px system-ui}nav,form,header,footer,.price{display:flex;align-items:center;gap:6px}a,button,input{font:inherit;color:inherit;border:0;border-radius:10px;min-width:0}a,button{font-weight:650;cursor:pointer;text-decoration:none;background:white;padding:9px;text-align:center}nav a,nav strong{flex:1;font-size:14px;text-align:center}nav strong{border-bottom:3px solid #137558;padding:7px}form{margin:10px 0 5px}input{background:white;padding:11px 8px;flex:1;border:1px solid #acd0bf;width:100%}form button,footer{background:#104b40;color:white;padding:12px}small{display:block;font-size:13px;color:#42665d}header{justify-content:space-between;margin:6px 0;font-weight:700}header button{font-size:14px;padding:8px 12px}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}article{padding:6px;border:2px solid transparent;background:white;border-radius:14px}article a{display:block;font-size:clamp(14px,4vw,16px);padding:7px 0;white-space:nowrap}article a[href]{color:#075846}article a:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-right:5px}.price{background:#eff5f2;padding:0 6px;border-radius:8px;font-size:14px}.price input{background:transparent;text-align:right;border:none;font-size:17px;padding:9px 0;font-weight:650}.win{border-color:#13865b}.win .price{background:#d6f6e5}footer{border-radius:12px;justify-content:space-between;margin:9px 0;gap:4px;font-size:14px}output{font-size:17px;font-weight:bold;text-align:right}#hint{margin-top:6px} @media(max-height:610px){body{padding:5px}article{padding:3px}main{gap:5px}footer{margin:5px 0;padding:8px}form{margin-top:5px}}
 </style>
-<nav aria-label="Casa Ferro" style="display:flex;gap:6px;margin:0 auto 22px;max-width:430px;font:600 16px system-ui"><a href="index.html"  style="flex:1;text-align:center;padding:13px 4px;border-radius:12px;text-decoration:none;background:white;color:#104b40">Calculadora</a><a href="cotacao.html" aria-current="page" style="flex:1;text-align:center;padding:13px 4px;border-radius:12px;text-decoration:none;background:#104b40;color:white">Cotação</a></nav><header><h1>Cotação</h1><button id="reset">Nova cotação</button></header>
-<p>Digite o produto e toque no nome de cada loja.</p>
-<input id="q" type="search" placeholder="Ex. Cabo USB-C 60 W" aria-label="Produto">
-<section><div><small>Menor total anotado</small><strong id="best">—</strong></div><span id="count">0 de 5</span></section>
-<footer><b>Pesquisar na loja</b><b>Total em R$</b></footer><main></main>
-<p id="note">Confira as avaliações na loja e digite o preço com frete. Para R$ 12,90, digite 1290. Compare a mesma quantidade em todas as lojas.</p>
-<small id="status"></small>
+<nav><a href="index.html">Calculadora</a><strong>Cotação</strong></nav>
+<form id="search" action="https://www.google.com/search" target="_blank" rel="noopener noreferrer">
+<input type="hidden" name="q" id="query"><input type="hidden" name="tbm" value="shop"><input type="search" id="q" required placeholder="Qual produto?" aria-label="Produto" enterkeyhint="search"><button>Ver preços ↗</button></form>
+<small>Abre o Google Shopping com preços e fotos.</small>
+<header>Minha cotação<button id="clear">Limpar</button></header>
+<main></main>
+<footer>Menor total<output id="best">—</output></footer>
+<small>Toque na loja para pesquisar. Ao voltar, anote o total com frete. Digite 1290 para R$ 12,90.</small>
+<small id="hint" role="status"></small>
 <script>
-const $=s=>document.querySelector(s),q=$('#q'),key='cotacaoBr01';
-let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
-q.value=saved.q||'';
 const shops=[['Mercado Livre','#f3ca00','https://lista.mercadolivre.com.br/'],['Shopee','#ef552a','https://shopee.com.br/search?keyword='],['AliExpress','#d52b40','https://www.aliexpress.com/wholesale?SearchText='],['Amazon','#f69508','https://www.amazon.com.br/s?k='],['TikTok','#20262b','https://www.tiktok.com/search?q=']];
+shops[4][0]='TikTok (geral)';
+shops.push(['Google','#30855b','https://www.google.com/search?tbm=shop&q=']);
+const $=s=>document.querySelector(s),q=$('#q'),key='cotacaoBr01',norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();
+let prev={};try{prev=JSON.parse(localStorage.getItem(key))||{}}catch{}
+q.value=prev.q||'';
+let current=norm(q.value),drafts=new Map([[current,prev.values||[]]]);
 const rows=shops.map(([name,color,url],i)=>{
-let r=document.createElement('article');r.innerHTML='<i style="background:'+color+'"></i><div><a target="_blank" rel="noopener noreferrer">'+name+' ↗<small>'+(i===4?'Busca geral':'Ver ofertas')+'</small></a></div><input type="tel" inputmode="numeric" placeholder="0,00" aria-label="Total '+name+'">';
-$('main').append(r);let a=r.querySelector('a'),p=r.querySelector('input');p.value=saved.values?.[i]||'';p.onfocus=()=>p.select();p.oninput=update;a.onclick=e=>{if(!q.value.trim()){e.preventDefault();q.focus()}};return {a,p,r,name,url}});
+const r=document.createElement('article');r.style.setProperty('--brand',color);
+r.innerHTML='<a target="_blank" rel="noopener noreferrer">'+name+' ↗</a><label class="price">R$ <input type="text" inputmode="numeric" placeholder="0,00" aria-label="Total '+name+'"></label>';
+$('main').append(r);const a=r.querySelector('a'),p=r.querySelector('input');
+p.value=prev.values?.[i]||'';p.onfocus=()=>p.select();p.oninput=update;
+a.onclick=e=>{if(!current){e.preventDefault();q.focus();$('#hint').textContent='Digite o nome do produto primeiro.'}};
+return {a,p,r,name,url}});
 function update(){
-let term=q.value.trim(),min=Infinity,n=0;
-rows.forEach((o,i)=>{if(term)o.a.href=o.url+encodeURIComponent(i?term:term.replace(/\s+/g,'-'));else o.a.removeAttribute('href');
-let d=o.p.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,10);o.v=Number(d)||Infinity;o.p.value=d?(o.v/100).toFixed(2).replace('.',','):'';if(isFinite(o.v)){min=Math.min(min,o.v);n++}});
-let names=rows.filter(o=>o.r.classList.toggle('win',o.v===min&&n>0)).map(o=>o.name);
-$('#best').textContent=n?names.join(' / ')+' · '+(min/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';$('#count').textContent=n+' de 5';
-try{localStorage.setItem(key,JSON.stringify({q:q.value,values:rows.map(o=>o.p.value)}));$('#status').textContent='Última cotação salva neste navegador.'}catch{$('#status').textContent='Mantenha esta aba aberta para conservar os valores.'}}
-q.oninput=update;$('#reset').onclick=()=>{if(rows.some(o=>o.p.value)&&!confirm('Apagar os valores desta cotação?'))return;q.value='';rows.forEach(o=>o.p.value='');update();q.focus()};update()
+let term=norm(q.value);
+if(term!==current){current=term;rows.forEach((o,i)=>o.p.value=drafts.get(term)?.[i]||'')}
+let min=Infinity;
+rows.forEach((o,i)=>{
+if(term)o.a.href=o.url+encodeURIComponent(i?term:term.replace(/\s+/g,'-'));else o.a.removeAttribute('href');
+let d=o.p.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,10);
+o.v=Number(d)||Infinity;o.p.value=d?(o.v/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';min=Math.min(min,o.v)});
+let names=rows.filter(o=>o.r.classList.toggle('win',o.v===min&&isFinite(min))).map(o=>o.name);
+$('#best').textContent=names.length?(names.length>1?'Empate':names[0])+' · '+(min/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';
+const values=rows.map(o=>o.p.value);drafts.set(term,values);$('#hint').textContent='';
+try{localStorage.setItem(key,JSON.stringify({q:q.value,values}))}catch{$('#hint').textContent='Mantenha esta aba aberta para guardar a cotação.'}}
+q.oninput=update;
+$('#search').onsubmit=e=>{if(!current){e.preventDefault();q.focus();return}$('#query').value=current;q.blur()};
+$('#clear').onclick=()=>{if(rows.some(o=>o.p.value)&&!confirm('Limpar esta cotação?'))return;drafts.delete(current);drafts.delete('');q.value='';rows.forEach(o=>o.p.value='');update();q.focus()};
+update()
 </script></html>
