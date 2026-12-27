@@ -1,0 +1,25 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Casa Ferro · Preço de venda</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff5f2;color:#113d35;font:600 18px system-ui}main{margin:2vh auto;padding:18px;max-width:440px}div,section{border-radius:16px;padding:18px}div{background:white;border:2px solid #78988e;display:flex;align-items:center;gap:12px;margin:10px 0 18px;font-size:24px}div:focus-within{border-color:#007860}input{font:600 clamp(24px,7vw,32px) system-ui;color:inherit;width:100%;min-width:0;border:none;outline:none}section{background:#104b40;color:white;text-align:center}output{display:block;font-size:clamp(28px,9vw,43px);font-weight:750;margin-top:6px}small{display:block;color:#9b2d18;margin-bottom:12px}small:empty{display:none}
+</style>
+<main><nav aria-label="Casa Ferro" style="display:flex;gap:6px;margin:0 auto 22px;max-width:430px;font:600 16px system-ui"><a href="index.html" aria-current="page" style="flex:1;text-align:center;padding:13px 4px;border-radius:12px;text-decoration:none;background:#104b40;color:white">Calculadora</a><a href="cotacao.html"  style="flex:1;text-align:center;padding:13px 4px;border-radius:12px;text-decoration:none;background:white;color:#104b40">Cotação</a></nav><label for="valor">Preço mínimo</label><div>R$ <input id="valor" inputmode="numeric" placeholder="0,00"  autocomplete="off" autofocus></div>
+<small id="erro" role="alert"></small><section>Preço sugerido<output for="valor" id="saida">—</output></section></main>
+<script>
+const el=id=>document.getElementById(id),v=el('valor'),tabela=[90, 190, 290, 390, 490, 590, 690, 790, 890, 990, 1090, 1190, 1290, 1390, 1490, 1590, 1690, 1790, 1890, 1990, 2190, 2390, 2590, 2790, 2990, 3190, 3390, 3590, 3790, 3990, 4190, 4390, 4590, 4790, 4990, 5190, 5390, 5590, 5790, 5990, 6090, 6290, 6490, 6990, 7490, 7990, 8490, 8990, 9490, 9990, 10490, 10990, 11490, 11990, 12490, 12990, 13490, 13990, 14490, 14990, 15490, 15990, 16490, 16990, 17490, 17990, 18490, 18990, 19490, 19990, 20990, 21990, 22990, 23990, 24990, 25990, 26990, 27990, 28990, 29990, 30990, 31990, 32990, 33990, 34990, 35990, 36990, 37990, 38990, 39990, 40990, 41990, 42990, 43990, 44990, 45990, 46990, 47990, 48990, 49990, 50990, 51990, 52990, 53990, 54990, 55990, 56990, 57990, 58990, 59990, 60990, 61990, 62990, 63990, 64990, 65990, 66990, 67990, 68990, 69990, 70990, 71990, 72990, 73990, 74990, 75990, 76990, 77990, 78990, 79990, 80990, 81990, 82990, 83990, 84990, 85990, 86990, 87990, 88990, 89990, 90990, 91990, 92990, 93990, 94990, 95990, 96990, 97990, 98990, 99990, 100000];
+function sugerir(n){
+ if(n<=100000)return tabela.find(p=>p>=n);
+ return Math.min(500000,Math.ceil((n+10)/1000)*1000-10)
+}
+function atualizar(){
+ const digits=v.value.replace(/\D/g,'').replace(/^0+/,'');
+ const n=Number(digits);
+ const ok=n>0&&n<=500000;
+ const raw=digits.padStart(3,'0');
+ v.value=digits?raw.slice(0,-2).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+raw.slice(-2):'';
+ v.setSelectionRange(v.value.length,v.value.length);
+ el('erro').textContent=n>500000?'Valor máximo de R$ 5.000,00.':'';
+ el('saida').textContent=ok?(sugerir(n)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—'
+}
+function novo(){v.value='';atualizar()}
+v.oninput=atualizar;v.onfocus=novo;v.onpointerdown=novo;atualizar()
+</script></html>
