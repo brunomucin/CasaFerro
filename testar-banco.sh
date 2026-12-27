@@ -19,7 +19,10 @@ for i in {1..60}; do
 done
 sql() { docker exec -i "$db" psql -X -v ON_ERROR_STOP=1 -U postgres -d casateste "$@"; }
 sql -c 'CREATE ROLE adempiere LOGIN'
-unzip -p "$tmp/base.jar" iDempiere_pg.dmp | sql -q >/dev/null
+# A base LBR associa a soma de intervalo à subtração, gerando conflito no PostgreSQL 16.16.
+unzip -p "$tmp/base.jar" iDempiere_pg.dmp | \
+  sed '/^CREATE OPERATOR adempiere\.[+] (/,/^);$/s/COMMUTATOR = OPERATOR(adempiere\.-)/COMMUTATOR = OPERATOR(adempiere.+)/' | \
+  sql -q >/dev/null
 sql <<'SQL'
 SET search_path=adempiere,public;
 SELECT version FROM ad_system;
