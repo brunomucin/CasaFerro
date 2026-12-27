@@ -1,17 +1,17 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Casa Ferro · Cotação</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:580px;padding:10px;background:#eff5f2;color:#103e36;font:16px system-ui}nav,form,header,footer,.price{display:flex;align-items:center;gap:6px}a,button,input{font:inherit;color:inherit;border:0;border-radius:10px;min-width:0}a,button{font-weight:650;cursor:pointer;text-decoration:none;background:white;padding:9px;text-align:center}nav a,nav strong{flex:1;font-size:14px;text-align:center}nav strong{border-bottom:3px solid #137558;padding:7px}form{margin:10px 0 5px}input{background:white;padding:11px 8px;flex:1;border:1px solid #acd0bf;width:100%}form button,footer{background:#104b40;color:white;padding:12px}small{display:block;font-size:13px;color:#42665d}header{justify-content:space-between;margin:6px 0;font-weight:700}header button{font-size:14px;padding:8px 12px}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}article{padding:6px;border:2px solid transparent;background:white;border-radius:14px}article a{display:block;font-size:clamp(14px,4vw,16px);padding:7px 0;white-space:nowrap}article a[href]{color:#075846}article a:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-right:5px}.price{background:#eff5f2;padding:0 6px;border-radius:8px;font-size:14px}.price input{background:transparent;text-align:right;border:none;font-size:17px;padding:9px 0;font-weight:650}.win{border-color:#13865b}.win .price{background:#d6f6e5}footer{border-radius:12px;justify-content:space-between;margin:9px 0;gap:4px;font-size:14px}output{font-size:17px;font-weight:bold;text-align:right}#hint{margin-top:6px} @media(max-height:610px){body{padding:5px}article{padding:3px}main{gap:5px}footer{margin:5px 0;padding:8px}form{margin-top:5px}}
-</style>
+summary{padding:12px 0;cursor:pointer;font-weight:600}#offers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#offers a{display:block;overflow:hidden;padding:6px;font-size:13px}#offers img{width:100%;height:clamp(42px,9svh,90px);object-fit:contain}#offers span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#offers b{display:block;font-size:18px}#feedback{font-size:14px;margin:6px 0}</style>
 <nav><a href="index.html">Calculadora</a><strong>Cotação</strong></nav>
-<form id="search" action="https://www.google.com/search" target="_blank" rel="noopener noreferrer">
-<input type="hidden" name="q" id="query"><input type="hidden" name="tbm" value="shop"><input type="search" id="q" required placeholder="Qual produto?" aria-label="Produto" enterkeyhint="search"><button>Ver preços ↗</button></form>
-<small>Abre o Google Shopping com preços e fotos.</small>
-<header>Minha cotação<button id="clear">Limpar</button></header>
+<form id="search">
+<input type="hidden" name="q" id="query"><input type="hidden" name="tbm" value="shop"><input type="search" id="q" maxlength="120" required placeholder="Qual produto?" aria-label="Produto" enterkeyhint="search"><button>Buscar</button></form>
+<small>Busca automática ainda não ativada.</small>
+<div id="feedback" role="status"></div><div id="offers"></div><details><summary>Preços anotados à mão</summary><header>Minha cotação<button id="clear">Limpar</button></header>
 <main></main>
 <footer>Menor total<output id="best">—</output></footer>
-<small>Toque na loja para pesquisar. Ao voltar, anote o total com frete. Digite 1290 para R$ 12,90.</small>
+<small>Anote o total com frete. Digite 1290 para R$ 12,90.</small>
 <small id="hint" role="status"></small>
-<script>
+</details><script>
 const shops=[['Mercado Livre','#f3ca00','https://lista.mercadolivre.com.br/'],['Shopee','#ef552a','https://shopee.com.br/search?keyword='],['AliExpress','#d52b40','https://www.aliexpress.com/wholesale?SearchText='],['Amazon','#f69508','https://www.amazon.com.br/s?k='],['TikTok','#20262b','https://www.tiktok.com/search?q=']];
 shops[4][0]='TikTok (geral)';
 shops.push(['Google','#30855b','https://www.google.com/search?tbm=shop&q=']);
@@ -21,7 +21,7 @@ q.value=prev.q||'';
 let current=norm(q.value),drafts=new Map([[current,prev.values||[]]]);
 const rows=shops.map(([name,color,url],i)=>{
 const r=document.createElement('article');r.style.setProperty('--brand',color);
-r.innerHTML='<a target="_blank" rel="noopener noreferrer">'+name+' ↗</a><label class="price">R$ <input type="text" inputmode="numeric" placeholder="0,00" aria-label="Total '+name+'"></label>';
+r.innerHTML='<a>'+name+'</a><label class="price">R$ <input type="text" inputmode="numeric" placeholder="Anotar" aria-label="Total '+name+'"></label>';
 $('main').append(r);const a=r.querySelector('a'),p=r.querySelector('input');
 p.value=prev.values?.[i]||'';p.onfocus=()=>p.select();p.oninput=update;
 a.onclick=e=>{if(!current){e.preventDefault();q.focus();$('#hint').textContent='Digite o nome do produto primeiro.'}};
@@ -31,7 +31,7 @@ let term=norm(q.value);
 if(term!==current){current=term;rows.forEach((o,i)=>o.p.value=drafts.get(term)?.[i]||'')}
 let min=Infinity;
 rows.forEach((o,i)=>{
-if(term)o.a.href=o.url+encodeURIComponent(i?term:term.replace(/\s+/g,'-'));else o.a.removeAttribute('href');
+o.a.removeAttribute('href');
 let d=o.p.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,10);
 o.v=Number(d)||Infinity;o.p.value=d?(o.v/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';min=Math.min(min,o.v)});
 let names=rows.filter(o=>o.r.classList.toggle('win',o.v===min&&isFinite(min))).map(o=>o.name);
@@ -42,4 +42,37 @@ q.oninput=update;
 $('#search').onsubmit=e=>{if(!current){e.preventDefault();q.focus();return}$('#query').value=current;q.blur()};
 $('#clear').onclick=()=>{if(rows.some(o=>o.p.value)&&!confirm('Limpar esta cotação?'))return;drafts.delete(current);drafts.delete('');q.value='';rows.forEach(o=>o.p.value='');update();q.focus()};
 update()
+const endpoint='', feedback=$('#feedback'), offers=$('#offers');
+let version=0;
+function invalidate(){version++;offers.replaceChildren();feedback.textContent=''}
+q.addEventListener('input',invalidate);
+$('#clear').addEventListener('click',invalidate);
+if(!endpoint){$('#search').onsubmit=e=>{e.preventDefault();q.blur();feedback.textContent='Ainda não há conexão com o serviço de preços. Nenhum valor foi consultado.'}}
+else{
+ $('#search button').textContent='Buscar';
+ $('#search + small').textContent='Ofertas do Google Shopping · confira modelo e frete na loja.';
+ $('#search').onsubmit=async e=>{
+ e.preventDefault();q.blur();invalidate();const id=version;
+ if(!current)return;
+ const code=sessionStorage.getItem('cfAccess')||prompt('Código de acesso da Casa Ferro');
+ if(!code)return;
+ feedback.textContent='Buscando ofertas…';
+ try{
+ const res=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+code,'Content-Type':'application/json'},body:JSON.stringify({q:current}),signal:AbortSignal.timeout(25000)});
+ if(id!==version)return;
+ if(res.status===401){sessionStorage.removeItem('cfAccess');feedback.textContent='Verifique o código de acesso.';return}
+ if(!res.ok)throw Error();
+ const data=await res.json();if(id!==version)return;
+ sessionStorage.setItem('cfAccess',code);
+ feedback.textContent=data.length?'Até seis ofertas · valores sem frete':'Nenhuma oferta com preço. Tente outra descrição.';
+ for(const x of data){
+ if(!/^https:\/\//.test(x.product_link))continue;
+ const a=document.createElement('a');a.href=x.product_link;a.target='_blank';a.rel='noopener noreferrer';
+ if(/^https:\/\//.test(x.thumbnail)){const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();img.src=x.thumbnail;a.append(img)}
+ for(const [tag,t] of [['span',x.title],['b',x.value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})],['small',x.source+(x.rating?' ★ '+x.rating:'')]]){
+ const el=document.createElement(tag);el.textContent=t;a.append(el)}
+ offers.append(a)}
+ }catch{if(id===version)feedback.textContent='Busca indisponível. Tente novamente mais tarde.'}
+ }
+}
 </script></html>
